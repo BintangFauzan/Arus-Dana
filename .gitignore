@@ -84,3 +84,4 @@ yarn-error.*
 # @end expo-cli
 Product Brief.md
 .pi/mcp-adapter.json
+.env*
