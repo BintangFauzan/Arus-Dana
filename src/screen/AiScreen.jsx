@@ -10,12 +10,15 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { TabunganContext } from "../context/TabunganContext";
-import { askAI } from "../services/aiService";
+import { askAI, getAiConfigStatus } from "../services/aiService";
 import ModalPopup from "../components/ModalPopup";
 
 export default function AiScreen({}) {
+  const navigation = useNavigation();
   const [input, setInput] = useState("");
   const [message, setMessage] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -40,7 +43,36 @@ export default function AiScreen({}) {
     }
   }, [message]);
 
+  const checkAiConfiguration = async () => {
+    const status = await getAiConfigStatus();
+    if (!status.hasKey) {
+      Alert.alert(
+        "AI Belum Dapat Digunakan",
+        "Anda belum menambahkan API Key. Buka Settings dan masukkan API Key terlebih dahulu.",
+        [
+          { text: "Batal", style: "cancel" },
+          { text: "Buka Settings", onPress: () => navigation.navigate("Settings"), style: "default" },
+        ],
+      );
+      return false;
+    }
+    if (!status.hasModel) {
+      Alert.alert(
+        "AI Belum Dapat Digunakan",
+        "Anda belum memilih model AI. Buka Settings dan pilih model terlebih dahulu.",
+        [
+          { text: "Batal", style: "cancel" },
+          { text: "Buka Settings", onPress: () => navigation.navigate("Settings"), style: "default" },
+        ],
+      );
+      return false;
+    }
+    return true;
+  };
+
   const handleCamera = async () => {
+    const ok = await checkAiConfiguration();
+    if (!ok) return;
     let result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -122,6 +154,8 @@ export default function AiScreen({}) {
   }
 
   async function sendMessage() {
+    const ok = await checkAiConfiguration();
+    if (!ok) return;
     if (!input.trim() || loading) return;
 
     const userMessage = input.trim();
@@ -158,9 +192,11 @@ export default function AiScreen({}) {
 
   const handleConfirmAiInput = async () => {
     if (pendingData) {
-      await submitPengeluaran(pendingData.type, pendingData);
-      setIsModalVisible(false);
-      setPendingData(null);
+      const ok = await submitPengeluaran(pendingData.type, pendingData);
+      if (ok) {
+        setIsModalVisible(false);
+        setPendingData(null);
+      }
     }
   };
 

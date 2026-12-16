@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 
 export const TabunganContext = createContext();
 
@@ -88,8 +88,12 @@ export default function TabunganProvider({ children }) {
       const currentSisa =
         transaksi.type === "makan" ? sisaUangMakan : sisaTabungan;
       if (transaksi.nominal > currentSisa) {
-        console.log(`Uang ${transaksi.type} tidak mencukupi`);
-        return;
+        const label = transaksi.type === "makan" ? "makan" : "tabungan";
+        Alert.alert(
+          "Dana tidak cukup",
+          `Pengeluaran melebihi sisa dana ${label} (sisa: Rp ${currentSisa.toLocaleString("id-ID")}).`
+        );
+        return false;
       }
 
       const jsonValue = await AsyncStorage.getItem(storage_key);
@@ -106,8 +110,11 @@ export default function TabunganProvider({ children }) {
       setRefresh(true);
       console.log("Berhasil simpan data", currentData);
       console.log("Type dana: ", typeDana);
+      return true;
     } catch (e) {
       console.error("Gagal menyimpan data: ", e);
+      Alert.alert("Gagal", "Tidak dapat menyimpan pengeluaran.");
+      return false;
     }
   };
 

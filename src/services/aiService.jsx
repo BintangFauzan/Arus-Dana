@@ -46,6 +46,14 @@ export async function saveAiConfig(cfg) {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
 }
 
+export async function getAiConfigStatus() {
+  const cfg = await loadAiConfig();
+  const providerKey = cfg.provider || "gemini";
+  const hasKey = !!(cfg.apiKey || (providerKey === "gemini" ? GOOGLE_API_KEY : ""));
+  const hasModel = !!cfg.model;
+  return { hasKey, hasModel, cfg };
+}
+
 export async function fetchModels(cfg) {
   const p = PROVIDERS[cfg.provider] || PROVIDERS.gemini;
   let finalUrl = p.listUrl(cfg);
