@@ -1,116 +1,190 @@
-import { useContext, useState } from "react";
-import {
-  StyleSheet,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import GlassSurface from "./GlassSurface";
+import { colors, radius } from "../theme/theme";
+import { useContext } from "react";
 import { TabunganContext } from "../context/TabunganContext";
 
 export default function CardTabungan({
-  judul,
   type,
   saldo,
-  editInPlace,
-  submitEdit,
-  touchAble,
-  onDanaChange,
+  editing,
+  draft,
+  onChangeDraft,
+  onPress,
+  onSave,
+  onCancel,
 }) {
   const { formatRibuan, parseDana } = useContext(TabunganContext);
-  const [localState, setLocalState] = useState({
-    dana: "",
-    type: "",
-  });
-  const dynamicStyleCard =
-    type === "Makan" ? styles.cardMakan : styles.cardTabungan;
-  const icon = type === "Makan" ? "🍴" : "💰";
+  const isMakan = type === "Makan";
   const saldoDana = Intl.NumberFormat("id-ID", {
-    minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(saldo);
+  }).format(saldo || 0);
 
-  
-  function handleChangeText(text){
-    const formatted = formatRibuan(text)
-    setLocalState({...localState, dana: formatted})
-    if (onDanaChange) onDanaChange(parseDana(formatted))
+  const theme = isMakan
+    ? {
+        label: "MAKAN",
+        letter: "M",
+        badgeBg: colors.tertiaryContainer,
+        badgeText: colors.tertiaryText,
+        labelColor: colors.tertiaryText,
+        footerColor: "#6B5A3A",
+        tint: "rgba(251,188,5,0.08)",
+        buttonColor: colors.tertiary,
+        buttonText: colors.onTertiaryContainer,
+      }
+    : {
+        label: "TABUNGAN",
+        letter: "T",
+        badgeBg: colors.primarySoft,
+        badgeText: "#14633B",
+        labelColor: "#2D6A48",
+        footerColor: colors.onSurfaceVariant,
+        tint: "rgba(52,168,83,0.08)",
+        buttonColor: colors.primary,
+        buttonText: colors.white,
+      };
+
+  function handleChangeText(text) {
+    onChangeDraft?.(formatRibuan(text));
   }
+
   return (
-    <>
-      <View style={[styles.card, dynamicStyleCard]}>
-        <Text style={styles.cardLabel}>
-          {icon} DANA {judul}
-        </Text>
-        {editInPlace === type ? (
+    <Pressable onPress={onPress} style={styles.wrapper}>
+      <GlassSurface style={styles.card}>
+        <View style={[styles.tint, { backgroundColor: theme.tint }]} pointerEvents="none" />
+        <View style={styles.topRow}>
+          <View style={[styles.badge, { backgroundColor: theme.badgeBg }]}>
+            <Text style={[styles.badgeText, { color: theme.badgeText }]}>
+              {theme.letter}
+            </Text>
+          </View>
+          <Text style={[styles.label, { color: theme.labelColor }]}>
+            {theme.label}
+          </Text>
+        </View>
+
+        {editing ? (
           <TextInput
-            style={styles.cardAmount}
-            onSubmitEditing={() => submitEdit(localState)}
-            value={localState.dana.toString()}
+            style={styles.amountInput}
+            value={draft}
             onChangeText={handleChangeText}
             keyboardType="numeric"
-            autoFocus={true}
+            autoFocus
+            placeholder="0"
+            placeholderTextColor={colors.onSurfaceMuted}
+            selectTextOnFocus
           />
         ) : (
-          <Text style={styles.cardAmount}>Rp {saldoDana}</Text>
+          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+            Rp {saldoDana}
+          </Text>
         )}
-        <Text style={styles.cardFooter}>
-          {type === "Makan" ? "Sisa Anggaran" : "Saldo Saat Ini"}
+
+        <Text style={[styles.footer, { color: theme.footerColor }]}>
+          {isMakan ? "Sisa anggaran" : "Saldo saat ini"}
         </Text>
-        <View style={styles.buttonRow}>{touchAble}</View>
-      </View>
-    </>
+
+        {editing && (
+          <View style={styles.editRow}>
+            <Pressable
+              style={[styles.editBtn, { backgroundColor: theme.buttonColor }]}
+              onPress={onSave}
+            >
+              <Text style={[styles.editBtnText, { color: theme.buttonText }]}>OK</Text>
+            </Pressable>
+            <Pressable style={styles.cancelBtn} onPress={onCancel}>
+              <Text style={styles.cancelBtnText}>Batal</Text>
+            </Pressable>
+          </View>
+        )}
+      </GlassSurface>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    flex: 1,
+  },
   card: {
-    flex: 0.48, // Memberikan sedikit jarak di tengah
-    padding: 15,
-    borderRadius: 15,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    borderRadius: radius.lg,
+    padding: 14,
+    minHeight: 146,
+    overflow: "hidden",
   },
-  cardTabungan: {
-    backgroundColor: "#E6F4EA",
-    borderLeftWidth: 5,
-    borderLeftColor: "#34A853",
+  tint: {
+    position: "absolute",
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    right: -40,
+    top: -46,
   },
-  cardMakan: {
-    backgroundColor: "#FFF4E5",
-    borderLeftWidth: 5,
-    borderLeftColor: "#FBBC05",
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 18,
   },
-  cardLabel: {
-    fontSize: 10,
-    fontWeight: "bold",
-    color: "#555",
-    marginBottom: 5,
+  badge: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  cardAmount: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#1A1A1A",
+  badgeText: {
+    fontSize: 15,
+    fontWeight: "700",
   },
-  cardFooter: {
-    fontSize: 10,
-    color: "#888",
-    marginTop: 5,
+  label: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8,
   },
-  btn: {
-    flex: 0.48,
-    padding: 12,
-    borderRadius: 10,
+  amount: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: colors.onSurface,
+  },
+  amountInput: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: colors.onSurface,
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.primary,
+    paddingVertical: 0,
+    paddingBottom: 2,
+  },
+  footer: {
+    fontSize: 11,
+    marginTop: 10,
+  },
+  editRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+  },
+  editBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
     alignItems: "center",
   },
-  buttonRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  editBtnText: {
+    fontSize: 12,
+    fontWeight: "700",
   },
-  btnTabungan: { backgroundColor: "#34A853" },
-  btnMakan: { backgroundColor: "#FBBC05" },
-  btnText: { color: "#FFF", fontWeight: "bold" },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.05)",
+  },
+  cancelBtnText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.onSurfaceVariant,
+  },
 });

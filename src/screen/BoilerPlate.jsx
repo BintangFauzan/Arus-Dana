@@ -1,155 +1,341 @@
-import React, { useState, useContext } from "react";
-import { StyleSheet, View, Text, SafeAreaView, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { useContext, useState } from "react";
+import {
+  StyleSheet,
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Header from "../components/Header";
 import CardTabungan from "../components/CardTabungan";
 import FormInput from "../components/FormInput";
 import History from "../components/History";
+import BottomNav from "../components/BottomNav";
+import GlassSurface from "../components/GlassSurface";
 import { TabunganContext } from "../context/TabunganContext";
+import { colors, radius } from "../theme/theme";
 
-export default function App({ navigation }) {
+export default function BoilerPlate() {
   const {
     dataPengeluaran,
     submitDataDana,
-    dataUang,
-    editTrigger,
     editInPlace,
     setEditInPlace,
     parseDana,
+    formatRibuan,
+    editTrigger,
     editTriggerMakan,
     deleteLastTransaction,
-    hapusData,
     sisaTabungan,
     sisaUangMakan,
   } = useContext(TabunganContext);
+  const insets = useSafeAreaInsets();
 
   const [draftDanaTabungan, setDraftDanaTabungan] = useState("");
   const [draftDanaMakan, setDraftDanaMakan] = useState("");
+  const [showForm, setShowForm] = useState(false);
+
+  const totalSaldo = (sisaTabungan || 0) + (sisaUangMakan || 0);
+  const formatRupiah = (nilai) =>
+    "Rp " + new Intl.NumberFormat("id-ID").format(Math.round(nilai || 0));
+
+  function mulaiEditTabungan() {
+    if (editInPlace === "Tabungan") return;
+    setDraftDanaTabungan(formatRibuan(String(Math.max(0, Math.round(sisaTabungan || 0)))));
+    editTrigger();
+  }
+
+  function mulaiEditMakan() {
+    if (editInPlace === "Makan") return;
+    setDraftDanaMakan(formatRibuan(String(Math.max(0, Math.round(sisaUangMakan || 0)))));
+    editTriggerMakan();
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <Header />
+    <LinearGradient colors={colors.surfaceGradient} style={styles.flex}>
+      <View style={styles.flex}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <Header />
 
-        {/* Dashboard 2 Kolom */}
-        <View style={styles.cardContainer}>
-          <TouchableOpacity onPress={() => { setDraftDanaTabungan(""); editTrigger(); }}>
-            <CardTabungan
-              judul={"TABUNGAN"}
-              saldo={sisaTabungan || 0}
-              type={"Tabungan"}
-              editInPlace={editInPlace}
-              onDanaChange={setDraftDanaTabungan}
-              submitEdit={(nilaiBaru) => submitDataDana("tabungan", parseDana(nilaiBaru.dana))}
-            />
-            {editInPlace === "Tabungan" && (
-              <View style={styles.actionRow}>
-                <TouchableOpacity style={[styles.btnAction, { backgroundColor: "#34A853" }]} onPress={() => submitDataDana("tabungan", draftDanaTabungan || dataUang.tabungan?.dana || 0)}>
-                  <Text style={styles.btnActionText}>OK</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, { backgroundColor: "#E53935" }]} onPress={() => { setEditInPlace(null); setDraftDanaTabungan(""); }}>
-                  <Text style={styles.btnActionText}>Cancel</Text>
-                </TouchableOpacity>
+          {/* Hero total saldo */}
+          <GlassSurface
+            style={styles.hero}
+            colors={colors.heroGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <View style={styles.heroGlow1} pointerEvents="none" />
+            <View style={styles.heroGlow2} pointerEvents="none" />
+            <View style={styles.heroTopRow}>
+              <Text style={styles.heroLabel}>TOTAL SALDO</Text>
+              <View style={styles.growthChip}>
+                <Text style={styles.growthChipText}>Arus Dana</Text>
               </View>
-            )}
-          </TouchableOpacity>
-
-          {/* Kolom Makan */}
-          <TouchableOpacity style={styles.cardWrapper} onPress={() => { setDraftDanaMakan(""); editTriggerMakan(); }}>
-            <CardTabungan
-              judul={"MAKAN"}
-              saldo={sisaUangMakan || 0}
-              type={"Makan"}
-              editInPlace={editInPlace}
-              onDanaChange={setDraftDanaMakan}
-              submitEdit={(nilaiBaru) => submitDataDana("makan", parseDana(nilaiBaru.dana))}
-            />
-            {editInPlace === "Makan" && (
-              <View style={styles.actionRow}>
-                <TouchableOpacity style={[styles.btnAction, { backgroundColor: "#FBBC05" }]} onPress={() => submitDataDana("makan", draftDanaMakan || dataUang.makan?.dana || 0)}>
-                  <Text style={styles.btnActionText}>OK</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.btnAction, { backgroundColor: "#E53935" }]} onPress={() => { setEditInPlace(null); setDraftDanaMakan(""); }}>
-                  <Text style={styles.btnActionText}>Cancel</Text>
-                </TouchableOpacity>
+            </View>
+            <Text style={styles.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
+              {formatRupiah(totalSaldo)}
+            </Text>
+            <View style={styles.heroBottomRow}>
+              <View style={styles.heroMini}>
+                <Text style={styles.heroMiniLabel}>Tabungan</Text>
+                <Text style={styles.heroMiniValue}>{formatRupiah(sisaTabungan)}</Text>
               </View>
+              <View style={styles.heroDivider} />
+              <View style={styles.heroMini}>
+                <Text style={[styles.heroMiniLabel, { color: "#FFEBC2" }]}>Makan</Text>
+                <Text style={styles.heroMiniValue}>{formatRupiah(sisaUangMakan)}</Text>
+              </View>
+            </View>
+          </GlassSurface>
+
+          {/* Kartu saldo */}
+          <View style={styles.cardRow}>
+            <CardTabungan
+              type="Tabungan"
+              saldo={sisaTabungan}
+              editing={editInPlace === "Tabungan"}
+              draft={draftDanaTabungan}
+              onChangeDraft={setDraftDanaTabungan}
+              onPress={mulaiEditTabungan}
+              onSave={() =>
+                submitDataDana(
+                  "tabungan",
+                  draftDanaTabungan ? parseDana(draftDanaTabungan) : sisaTabungan || 0,
+                )
+              }
+              onCancel={() => {
+                setEditInPlace(null);
+                setDraftDanaTabungan("");
+              }}
+            />
+            <CardTabungan
+              type="Makan"
+              saldo={sisaUangMakan}
+              editing={editInPlace === "Makan"}
+              draft={draftDanaMakan}
+              onChangeDraft={setDraftDanaMakan}
+              onPress={mulaiEditMakan}
+              onSave={() =>
+                submitDataDana(
+                  "makan",
+                  draftDanaMakan ? parseDana(draftDanaMakan) : sisaUangMakan || 0,
+                )
+              }
+              onCancel={() => {
+                setEditInPlace(null);
+                setDraftDanaMakan("");
+              }}
+            />
+          </View>
+
+          {/* Riwayat transaksi */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Transaksi Terakhir</Text>
+            <Text style={styles.sectionLink}>
+              {dataPengeluaran?.length || 0} catatan
+            </Text>
+          </View>
+
+          <GlassSurface style={styles.historyCard}>
+            {dataPengeluaran?.length ? (
+              dataPengeluaran.map((item, index) => (
+                <View key={index}>
+                  <History
+                    judul={item.deskripsi}
+                    biaya={item.nominal}
+                    type={item.type}
+                    onPressDeleteTransaction={() => deleteLastTransaction(index)}
+                    tanggal={item.tanggal}
+                    jam={item.jam}
+                  />
+                  {index < dataPengeluaran.length - 1 && (
+                    <View style={styles.historyDivider} />
+                  )}
+                </View>
+              ))
+            ) : (
+              <Text style={styles.emptyText}>Belum ada transaksi.</Text>
             )}
-          </TouchableOpacity>
-        </View>
+          </GlassSurface>
+        </ScrollView>
 
-        {/* Tombol AI + navigasi */}
-        <View style={styles.btnAI}>
-          <TouchableOpacity onPress={() => navigation.navigate("AiScreen")}>
-            <Text style={styles.btnAIText}>🤖 AI</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => navigation.navigate("Settings")}>
-            <Text style={styles.btnAIText}>⚙️ Settings</Text>
-          </TouchableOpacity>
-        </View>
+        <BottomNav active="Beranda" />
 
-        {/* Form Input Cepat */}
-        <FormInput />
+        <Pressable
+          style={({ pressed }) => [
+            styles.fab,
+            { bottom: insets.bottom + 90 },
+            pressed && styles.fabPressed,
+          ]}
+          onPress={() => setShowForm(true)}
+        >
+          <Text style={styles.fabText}>+</Text>
+        </Pressable>
+      </View>
 
-        {/* Riwayat Transaksi */}
-        <View style={styles.historySection}>
-          <Text style={styles.sectionTitle}>Transaksi Terakhir</Text>
-          <ScrollView style={styles.historyScroll} nestedScrollEnabled={true} showsVerticalScrollIndicator={true}>
-            {dataPengeluaran?.map((item, index) => (
-              <History
-                judul={item.deskripsi}
-                biaya={item.nominal}
-                type={item.type}
-                key={index}
-                onPressDeleteTransaction={() => deleteLastTransaction(index)}
-                tanggal={item.tanggal}
-                jam={item.jam}
-              />
-            ))}
-          </ScrollView>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <FormInput visible={showForm} onClose={() => setShowForm(false)} />
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8F9FA" },
-  scrollContent: { padding: 20 },
-  cardContainer: { flexDirection: "row", justifyContent: "space-between", marginBottom: 30 },
-  cardWrapper: { flex: 1, marginHorizontal: 8 },
-  sectionTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 15, color: "#333" },
-  historySection: { paddingBottom: 20 },
-  historyItem: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEE" },
-  historyDesc: { fontSize: 14, color: "#444" },
-  historyAmountMakan: { color: "#E53935", fontWeight: "bold" },
-  historyAmountTabungan: { color: "#34A853", fontWeight: "bold" },
-  historyScroll: { maxHeight: 300 },
-  btn: { flex: 0.48, padding: 12, borderRadius: 10, alignItems: "center" },
-  buttonRow: { flexDirection: "row", justifyContent: "space-between" },
-  btnTabungan: { backgroundColor: "#34A853" },
-  btnMakan: { backgroundColor: "#FBBC05" },
-  btnText: { color: "#FFF", fontWeight: "bold" },
-  btnAI: {
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 24,
+  },
+  hero: {
+    marginHorizontal: 20,
+    borderRadius: 28,
+    paddingHorizontal: 22,
+    paddingVertical: 20,
+    minHeight: 172,
+    overflow: "hidden",
+  },
+  heroGlow1: {
+    position: "absolute",
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    right: -50,
+    top: -80,
+  },
+  heroGlow2: {
+    position: "absolute",
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: "rgba(255,255,255,0.07)",
+    right: -20,
+    bottom: -50,
+  },
+  heroTopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    padding: 15,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    alignSelf: "center",
-    marginBottom: 15,
+    alignItems: "center",
   },
-  btnAIText: {
-    color: "black",
-    fontWeight: "bold",
+  heroLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    color: "#DDF7E6",
+  },
+  growthChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+  },
+  growthChipText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: colors.white,
+  },
+  heroAmount: {
+    fontSize: 32,
+    fontWeight: "700",
+    color: colors.white,
+    marginTop: 10,
+    marginBottom: 14,
+  },
+  heroBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: "auto",
+  },
+  heroMini: {
+    flex: 1,
+  },
+  heroMiniLabel: {
+    fontSize: 11,
+    color: "#D3F2DE",
+  },
+  heroMiniValue: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.white,
+    marginTop: 2,
+  },
+  heroDivider: {
+    width: 1,
+    height: 34,
+    backgroundColor: "rgba(255,255,255,0.25)",
+    marginHorizontal: 14,
+  },
+  cardRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginHorizontal: 20,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginHorizontal: 22,
+    marginTop: 20,
+    marginBottom: 12,
+  },
+  sectionTitle: {
     fontSize: 16,
-    marginRight: 30,
+    fontWeight: "700",
+    color: colors.onSurface,
   },
-  actionRow: { flexDirection: "row", justifyContent: "space-around", marginTop: 10 },
-  btnAction: {
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 5,
+  sectionLink: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.primary,
   },
-  btnActionText: { color: "white", fontWeight: "bold" },
+  historyCard: {
+    marginHorizontal: 20,
+    borderRadius: radius.lg,
+    paddingVertical: 4,
+    overflow: "hidden",
+  },
+  historyDivider: {
+    height: 1,
+    backgroundColor: "rgba(11,36,22,0.06)",
+    marginLeft: 62,
+    marginRight: 14,
+  },
+  emptyText: {
+    padding: 20,
+    textAlign: "center",
+    color: colors.onSurfaceVariant,
+    fontSize: 13,
+  },
+  fab: {
+    position: "absolute",
+    right: 20,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    elevation: 8,
+  },
+  fabPressed: {
+    transform: [{ scale: 0.94 }],
+  },
+  fabText: {
+    fontSize: 30,
+    lineHeight: 34,
+    fontWeight: "700",
+    color: colors.white,
+  },
 });

@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Alert } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Updates from "expo-updates";
 import TabunganProvider from "./src/context/TabunganContext";
 import AppNavigator from "./src/navigation/AppNavigator";
-import BoilerPlate from "./src/screen/BoilerPlate"
 
 export default function App() {
   useEffect(() => {
@@ -53,10 +54,11 @@ export default function App() {
   }, []);
 
   return (
-    <>
-    <TabunganProvider>
-      <AppNavigator/>
-    </TabunganProvider>
-    </>
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <TabunganProvider>
+        <AppNavigator />
+      </TabunganProvider>
+    </SafeAreaProvider>
   );
 }

@@ -5,21 +5,27 @@ import {
   Text,
   TextInput,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
   FlatList,
   Alert,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { saveAiConfig, fetchModels, loadAiConfig } from "../services/aiService";
+import GlassSurface from "../components/GlassSurface";
+import BottomNav from "../components/BottomNav";
+import { colors, radius } from "../theme/theme";
 
 const PROVIDERS = [
-  { key: "gemini", label: "Google Gemini" },
+  { key: "gemini", label: "Gemini" },
   { key: "openrouter", label: "OpenRouter" },
-  { key: "custom", label: "Custom URL" },
+  { key: "custom", label: "Custom" },
 ];
 
 export default function SettingsScreen() {
+  const insets = useSafeAreaInsets();
   const [provider, setProvider] = useState("gemini");
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
@@ -101,186 +107,330 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.container}
-    >
-      <Text style={styles.headerTitle}>Settings AI</Text>
-      <Text style={styles.headerSubtitle}>
-        Gunakan API Key milikmu sendiri. Tidak perlu login.
-      </Text>
+    <LinearGradient colors={colors.surfaceGradient} style={styles.flex}>
+      <View style={[styles.container, { paddingTop: insets.top + 12 }]}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <Text style={styles.headerTitle}>Pengaturan</Text>
+          <Text style={styles.headerSubtitle}>Sumber AI & preferensi</Text>
 
-      <Text style={styles.label}>Provider</Text>
-      <View style={styles.row}>
-        {PROVIDERS.map((p) => (
-          <TouchableOpacity
-            key={p.key}
-            style={[
-              styles.segment,
-              provider === p.key && styles.segmentActive,
-            ]}
-            onPress={() => handleProviderChange(p.key)}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                provider === p.key && styles.segmentTextActive,
-              ]}
-            >
-              {p.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+          <GlassSurface style={styles.card}>
+            <Text style={styles.cardTitle}>Sumber AI</Text>
+            <Text style={styles.cardSubtitle}>Pilih penyedia model</Text>
 
-      {provider === "custom" && (
-        <>
-          <Text style={styles.label}>Base URL</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="https://api.contoh.com"
-            value={baseUrl}
-            onChangeText={setBaseUrl}
-            autoCapitalize="none"
-          />
-        </>
-      )}
+            <View style={styles.segmentControl}>
+              {PROVIDERS.map((p) => {
+                const active = provider === p.key;
+                return (
+                  <Pressable
+                    key={p.key}
+                    style={[styles.segment, active && styles.segmentActive]}
+                    onPress={() => handleProviderChange(p.key)}
+                  >
+                    <Text
+                      style={[styles.segmentText, active && styles.segmentTextActive]}
+                      numberOfLines={1}
+                    >
+                      {p.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-      <Text style={styles.label}>API Key</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Masukkan API Key"
-        secureTextEntry
-        value={apiKey}
-        onChangeText={setApiKey}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <TouchableOpacity
-        style={styles.fetchBtn}
-        onPress={handleFetchModels}
-        disabled={loadingModels}
-      >
-        {loadingModels ? (
-          <ActivityIndicator color="#FFF" />
-        ) : (
-          <Text style={styles.btnText}>Fetch Daftar Model</Text>
-        )}
-      </TouchableOpacity>
-
-      {models.length > 0 && (
-        <>
-          <Text style={styles.label}>Model ({models.length})</Text>
-          <FlatList
-            data={models}
-            keyExtractor={(item, i) => `${item}-${i}`}
-            scrollEnabled={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={[
-                  styles.modelItem,
-                  model === item && styles.modelItemActive,
-                ]}
-                onPress={() => setModel(item)}
-              >
-                <Text
-                  style={[
-                    styles.modelText,
-                    model === item && styles.modelTextActive,
-                  ]}
-                >
-                  {item}
-                </Text>
-              </TouchableOpacity>
+            {provider === "custom" && (
+              <>
+                <Text style={styles.label}>Base URL</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="https://api.contoh.com"
+                  placeholderTextColor={colors.onSurfaceMuted}
+                  value={baseUrl}
+                  onChangeText={setBaseUrl}
+                  autoCapitalize="none"
+                />
+              </>
             )}
-          />
-        </>
-      )}
 
-      <Text style={styles.label}>Model (bisa diketik manual)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="mis. gemini-2.0-flash-lite"
-        value={model}
-        onChangeText={setModel}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
+            <Text style={styles.label}>API Key</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Masukkan API Key"
+              placeholderTextColor={colors.onSurfaceMuted}
+              secureTextEntry
+              value={apiKey}
+              onChangeText={setApiKey}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
 
-      <View style={styles.actions}>
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-          <Text style={styles.btnText}>Simpan</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.removeBtn} onPress={handleRemove}>
-          <Text style={styles.removeText}>Hapus</Text>
-        </TouchableOpacity>
+            <Pressable
+              style={styles.fetchBtn}
+              onPress={handleFetchModels}
+              disabled={loadingModels}
+            >
+              {loadingModels ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <Text style={styles.fetchText}>Fetch Daftar Model</Text>
+              )}
+            </Pressable>
+          </GlassSurface>
+
+          <GlassSurface style={styles.card}>
+            <Text style={styles.cardTitle}>Model</Text>
+            <Text style={styles.cardSubtitle}>
+              {models.length > 0 ? `${models.length} model tersedia` : "Model default untuk chat"}
+            </Text>
+
+            {models.length > 0 && (
+              <FlatList
+                data={models}
+                keyExtractor={(item, i) => `${item}-${i}`}
+                scrollEnabled={false}
+                renderItem={({ item }) => {
+                  const active = model === item;
+                  return (
+                    <Pressable
+                      style={[styles.modelItem, active && styles.modelItemActive]}
+                      onPress={() => setModel(item)}
+                    >
+                      <View style={[styles.radio, active && styles.radioActive]}>
+                        {active && <Text style={styles.checkText}>✓</Text>}
+                      </View>
+                      <Text
+                        style={[styles.modelText, active && styles.modelTextActive]}
+                        numberOfLines={1}
+                      >
+                        {item}
+                      </Text>
+                      {active && <Text style={styles.activeLabel}>Aktif</Text>}
+                    </Pressable>
+                  );
+                }}
+              />
+            )}
+
+            <Text style={styles.label}>Model (bisa diketik manual)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="mis. gemini-2.0-flash-lite"
+              placeholderTextColor={colors.onSurfaceMuted}
+              value={model}
+              onChangeText={setModel}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </GlassSurface>
+
+          <Pressable
+            style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
+            onPress={handleSave}
+          >
+            <Text style={styles.saveText}>Simpan Pengaturan</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
+            onPress={handleRemove}
+          >
+            <Text style={styles.removeText}>Hapus API Key</Text>
+          </Pressable>
+
+          <Text style={styles.version}>Arus Dana v1.0.0</Text>
+        </ScrollView>
+
+        <BottomNav active="Settings" />
       </View>
-    </ScrollView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, paddingTop: 60, backgroundColor: "#F8F9FA" },
-  headerTitle: { fontSize: 24, fontWeight: "bold", color: "#1A1A1A" },
-  headerSubtitle: { fontSize: 14, color: "#666", marginTop: 4, marginBottom: 24 },
-  label: { fontSize: 15, fontWeight: "600", color: "#333", marginBottom: 8, marginTop: 16 },
-  row: { flexDirection: "row", gap: 8 },
+  flex: {
+    flex: 1,
+  },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: colors.onSurface,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: colors.onSurfaceVariant,
+    marginTop: 2,
+    marginBottom: 18,
+  },
+  card: {
+    borderRadius: radius.lg,
+    padding: 16,
+    marginBottom: 16,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.onSurface,
+  },
+  cardSubtitle: {
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
+    marginTop: 2,
+    marginBottom: 12,
+  },
+  segmentControl: {
+    flexDirection: "row",
+    backgroundColor: colors.surfaceContainer,
+    borderRadius: radius.pill,
+    padding: 4,
+    marginBottom: 4,
+  },
   segment: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#DDD",
-    backgroundColor: "#FFF",
+    height: 36,
+    borderRadius: radius.pill,
     alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
   },
-  segmentActive: { borderColor: "#34A853", backgroundColor: "#E8F5E9" },
-  segmentText: { fontSize: 13, color: "#555" },
-  segmentTextActive: { color: "#34A853", fontWeight: "bold" },
+  segmentActive: {
+    backgroundColor: colors.primaryContainer,
+  },
+  segmentText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: colors.onSurfaceVariant,
+  },
+  segmentTextActive: {
+    fontWeight: "700",
+    color: colors.primaryDark,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#3F4A3F",
+    marginTop: 12,
+    marginBottom: 8,
+  },
   input: {
+    backgroundColor: colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#DDD",
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    borderColor: colors.outline,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: "#FFF",
     fontSize: 14,
+    color: colors.onSurface,
   },
   fetchBtn: {
     marginTop: 12,
-    backgroundColor: "#34A853",
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  btnText: { color: "#FFF", fontWeight: "bold" },
-  modelItem: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    backgroundColor: colors.primarySoft,
     borderWidth: 1,
-    borderColor: "#DDD",
-    backgroundColor: "#FFF",
-    marginBottom: 6,
-  },
-  modelItemActive: { borderColor: "#34A853", backgroundColor: "#E8F5E9" },
-  modelText: { fontSize: 14, color: "#333" },
-  modelTextActive: { color: "#34A853", fontWeight: "bold" },
-  actions: { flexDirection: "row", gap: 10, marginTop: 24 },
-  saveBtn: {
-    flex: 1,
-    backgroundColor: "#34A853",
-    paddingVertical: 14,
-    borderRadius: 8,
+    borderColor: colors.primaryBorder,
+    borderRadius: radius.pill,
+    paddingVertical: 12,
     alignItems: "center",
+  },
+  fetchText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.primaryDark,
+  },
+  modelItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surfaceContainerHigh,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 13,
+    marginBottom: 8,
+    gap: 10,
+  },
+  modelItemActive: {
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+  },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: "#B9C6B9",
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: colors.white,
+  },
+  modelText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#3F4A3F",
+  },
+  modelTextActive: {
+    fontWeight: "600",
+    color: colors.primaryDark,
+  },
+  activeLabel: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.primary,
+  },
+  saveBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingVertical: 16,
+    alignItems: "center",
+    marginBottom: 12,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 5,
+  },
+  saveText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.white,
   },
   removeBtn: {
-    flex: 1,
+    backgroundColor: colors.errorContainer,
     borderWidth: 1,
-    borderColor: "#E53935",
-    paddingVertical: 14,
-    borderRadius: 8,
+    borderColor: colors.errorBorder,
+    borderRadius: radius.pill,
+    paddingVertical: 15,
     alignItems: "center",
+    marginBottom: 16,
   },
-  removeText: { color: "#E53935", fontWeight: "bold" },
+  removeText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.error,
+  },
+  version: {
+    textAlign: "center",
+    fontSize: 11,
+    color: colors.onSurfaceMuted,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
 });

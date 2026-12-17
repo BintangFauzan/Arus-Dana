@@ -249,6 +249,8 @@ export default function TabunganProvider({ children }) {
     setShow,
     show,
     handleTimeChange,
+    setShowTime,
+    showTime,
   };
   return (
     <>
